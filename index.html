@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>人體解剖圖鑑｜系統與器官</title><meta name="description" content="互動式人體解剖示意圖：骨骼、肌肉、循環、神經、消化、呼吸、泌尿系統圖層與器官小知識。">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Noto Sans TC","PingFang TC",sans-serif;background:#101826;color:#eef2f8}
+header{max-width:1180px;margin:auto;padding:22px 16px 6px}h1{margin:0;font-size:clamp(26px,5vw,40px)}
+.sub{color:#aebbd2;line-height:1.7}.wrap{max-width:1180px;margin:auto;padding:10px 16px 36px}
+.warn{background:#5c1a1a;border:2px solid #ff8fa3;border-radius:14px;padding:14px 16px;line-height:1.7;margin:12px 0}
+.card{background:#182236;border:1px solid #2b3a5c;border-radius:16px;padding:16px;margin:14px 0}
+.layout{display:grid;gap:14px}@media(min-width:900px){.layout{grid-template-columns:minmax(320px,460px) 1fr}}
+input,select,button{font:inherit;border-radius:10px;border:1px solid #3a4c78;background:#101a30;color:#eef2f8;padding:9px 12px}
+button{cursor:pointer;background:#24365f}button:hover{background:#2f4680}button.primary{background:#3d7bd9;border-color:#3d7bd9;color:#fff}
+.layers{display:flex;flex-wrap:wrap;gap:8px}
+.layer{border-radius:999px;font-weight:700}.layer[aria-pressed=true]{background:#3d7bd9;color:#fff;border-color:#9fd8ef}
+.layer[aria-pressed=false]{opacity:.55}
+.bodybox{text-align:center}.bodybox svg{width:100%;max-width:420px;height:auto}
+.organ{cursor:pointer;transition:opacity .15s}.organ:hover{filter:brightness(1.25)}
+.organ.selected{filter:drop-shadow(0 0 6px #fff) brightness(1.2)}
+.organ.hidden{display:none}
+table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #2b3a5c;padding:8px;text-align:left;vertical-align:top}th{color:#9fd8ef;width:28%}
+.grid{display:grid;gap:12px}@media(min-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}}
+.syscard{border-top:6px solid #888}.syscard h3{margin:4px 0}.muted{color:#aebbd2;line-height:1.7}
+.organlist{display:flex;flex-wrap:wrap;gap:8px}.organlist button{font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;text-align:center}
+.stat b{display:block;font-size:30px;color:#ffd166}
+.opts{display:grid;gap:10px;margin-top:12px}@media(min-width:640px){.opts{grid-template-columns:1fr 1fr}}
+.opts button{text-align:left;padding:14px}.opts button.correct{background:#1e7d4f}.opts button.wrong{background:#8c2b3a}
+.score{font-weight:700;color:#ffd166}footer{max-width:1180px;margin:auto;padding:0 16px 34px;color:#93a3bf;font-size:13px;line-height:1.8}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}input[type=search]{flex:1 1 200px}
+.badge{display:inline-block;background:#24365f;border-radius:999px;padding:2px 10px;font-size:13px}
+</style></head><body>
+<header><h1>🫀 人體解剖圖鑑</h1><p class="sub">示意風格的人體正面圖：開關各系統圖層、點選器官看功能與小知識，或挑戰「點出器官」測驗。圖中左右與真人鏡像（面對你的人），器官位置與大小為教學示意、非精確解剖比例。</p></header>
+<main class="wrap">
+<div class="warn" role="note"><strong>⚠️ 重要聲明：本頁僅供教育與一般資訊用途，不是醫療建議，也不能取代醫師診斷。</strong>內容為簡化示意，器官位置、大小與疾病說明均經概括；身體不適、疼痛或有健康疑慮時，請儘速就醫或諮詢合格醫療專業人員，緊急狀況請撥打 119。</div>
+
+<section class="card"><h2 style="margin-top:0">身體數字</h2><div class="stats" id="stats"></div></section>
+
+<div class="layout">
+<section class="card bodybox"><h2 style="margin-top:0">人體示意圖</h2>
+<div class="layers" id="layers" aria-label="系統圖層開關"></div>
+<div class="controls" style="justify-content:center;margin:12px 0">
+<button type="button" id="showAll">全部顯示</button><button type="button" id="hideAll">全部隱藏</button>
+<span class="badge" id="visibleCount"></span></div>
+<div id="bodySvg"></div>
+<p class="muted" id="quizHint">點圖上的器官（或下方清單）查看詳情。</p></section>
+
+<div>
+<section class="card" aria-live="polite"><h2 style="margin-top:0">器官詳情</h2><div id="detail"></div></section>
+<section class="card"><h2 style="margin-top:0">🔍 搜尋器官</h2>
+<div class="controls"><input type="search" id="search" placeholder="例如：心臟、肝、腎、lung、bone…" aria-label="搜尋器官"><span class="badge" id="searchCount"></span></div>
+<div class="organlist" id="organList" style="margin-top:12px"></div></section>
+<section class="card"><h2 style="margin-top:0">🎯 解剖小測驗</h2>
+<div class="controls"><select id="quizMode" aria-label="測驗模式">
+<option value="locate">點出器官位置</option><option value="match">功能配對（四選一）</option></select>
+<button id="quizStart" class="primary" type="button">開始／下一題</button><span class="score" id="quizScore">得分 0 / 0</span></div>
+<div id="quizBox"><p class="muted">「點出器官」：依題目在左圖點正確器官；「功能配對」：依功能描述選器官名稱。</p></div></section>
+</div></div>
+
+<section class="card"><h2 style="margin-top:0">系統總覽</h2><div class="grid" id="sysGrid"></div></section>
+</main>
+<footer><strong>免責聲明：</strong>本網站為非營利教育用途，圖像為原創示意繪圖（非醫學影像），文字為一般性健康資訊，<strong>非醫療建議</strong>；疾病名稱僅供認識，無法用於自我診斷。身體不適請就醫，緊急狀況撥打 119。專業學習請參考解剖學教科書與醫療機構資料。</footer>
+<script>
+"use strict";
+const ORGANS=[{"id": "brain", "name": "腦", "en": "Brain", "system": "nervous", "svg": "<ellipse cx=\"200\" cy=\"50\" rx=\"31\" ry=\"25\" fill=\"#f4a7c3\"/><path d=\"M178 42q10-8 20 0M196 34q12 6 22 0M182 58q14 8 34 2\" stroke=\"#c96b92\" fill=\"none\" stroke-width=\"3\"/>", "func": "思考、記憶、情緒與控制全身動作和感官的總指揮部，透過神經訊號與身體溝通。", "size": "成人約 1.3–1.4 公斤，約佔體重 2%。", "fact": "大腦約有 860 億個神經元；雖然只佔體重 2%，卻消耗約 20% 的能量。", "diseases": "中風、失智症、偏頭痛、癲癇（一般資訊）"}, {"id": "eye", "name": "眼睛", "en": "Eye", "system": "nervous", "svg": "<circle cx=\"184\" cy=\"72\" r=\"7\" fill=\"#fff\"/><circle cx=\"216\" cy=\"72\" r=\"7\" fill=\"#fff\"/><circle cx=\"184\" cy=\"72\" r=\"3.5\" fill=\"#333\"/><circle cx=\"216\" cy=\"72\" r=\"3.5\" fill=\"#333\"/>", "func": "接收光線並轉換為神經訊號，傳到大腦形成視覺。", "size": "眼球直徑約 2.4 公分。", "fact": "人眼可分辨約一千萬種顏色；眨眼一天約 1.5–2 萬次。", "diseases": "近視、白內障、青光眼、黃斑部病變（一般資訊）"}, {"id": "skull", "name": "頭顱骨", "en": "Skull", "system": "skeletal", "svg": "<ellipse cx=\"200\" cy=\"60\" rx=\"38\" ry=\"43\" fill=\"rgba(245,240,220,.28)\" stroke=\"#f5f0dc\" stroke-width=\"4\"/>", "func": "保護腦部，並支撐臉部結構。", "size": "由 22 塊骨頭組成（不含聽小骨等）。", "fact": "嬰兒頭顱有囟門，讓頭部通過產道並容許腦部生長。", "diseases": "頭部外傷、顱骨骨折（一般資訊）"}, {"id": "nose", "name": "鼻腔", "en": "Nasal cavity", "system": "respiratory", "svg": "<path d=\"M200 74 L192 92 Q200 97 208 92 Z\" fill=\"#f2c9a4\" stroke=\"#c98d5f\"/>", "func": "吸入空氣的入口，過濾、加溫並濕潤空氣，也是嗅覺器官。", "size": "鼻腔內襯有豐富血管與黏膜。", "fact": "人可辨識上萬種氣味，嗅覺與記憶、情緒密切相關。", "diseases": "鼻炎、鼻竇炎、鼻息肉（一般資訊）"}, {"id": "trachea", "name": "氣管", "en": "Trachea", "system": "respiratory", "svg": "<rect x=\"193\" y=\"96\" width=\"14\" height=\"72\" rx=\"6\" fill=\"#9fd8ef\"/><path d=\"M193 110h14M193 126h14M193 142h14M193 158h14\" stroke=\"#5aa7c7\" stroke-width=\"3\"/>", "func": "把空氣從喉部送往支氣管與肺泡，管壁軟骨環保持暢通。", "size": "長約 10–12 公分，直徑約 2 公分。", "fact": "氣管內壁纖毛會把灰塵與黏液往上掃，像輸送帶一樣。", "diseases": "氣管炎、異物阻塞（一般資訊）"}, {"id": "esophagus", "name": "食道", "en": "Esophagus", "system": "digestive", "svg": "<rect x=\"211\" y=\"96\" width=\"9\" height=\"140\" rx=\"4\" fill=\"#e8a2b8\"/>", "func": "以蠕動把吞下的食物從咽喉送到胃。", "size": "長約 25 公分。", "fact": "倒立時食道蠕動仍能把食物送進胃，不全靠重力。", "diseases": "胃食道逆流、食道炎（一般資訊）"}, {"id": "spinal-cord", "name": "脊髓", "en": "Spinal cord", "system": "nervous", "svg": "<rect x=\"196\" y=\"88\" width=\"8\" height=\"215\" rx=\"4\" fill=\"#ffe066\"/>", "func": "連接腦與全身的神經高速公路，傳遞感覺與運動訊號，也處理反射。", "size": "長約 42–45 公分，止於腰部附近。", "fact": "膝跳反射不經大腦，訊號在脊髓就完成迴路，所以特別快。", "diseases": "脊髓損傷、椎間盤突出壓迫（一般資訊）"}, {"id": "carotid", "name": "頸動脈", "en": "Carotid artery", "system": "circulatory", "svg": "<path d=\"M180 98 L186 138 M220 98 L214 138\" stroke=\"#e63946\" stroke-width=\"6\" stroke-linecap=\"round\"/>", "func": "把含氧血液送往頭部與腦部，可在頸部摸到脈搏。", "size": "左右各一條，位於頸部兩側。", "fact": "頸動脈狹窄是中風的重要風險因素之一。", "diseases": "動脈粥樣硬化、狹窄（一般資訊）"}, {"id": "spine", "name": "脊椎", "en": "Spine / Vertebrae", "system": "skeletal", "svg": "<rect x=\"190\" y=\"108\" width=\"20\" height=\"205\" rx=\"6\" fill=\"#f5f0dc\"/><path d=\"M190 132h20M190 156h20M190 180h20M190 204h20M190 228h20M190 252h20M190 276h20\" stroke=\"#cbbf9a\" stroke-width=\"4\"/>", "func": "支撐身體、保護脊髓，並讓軀幹能彎曲轉動。", "size": "由 33 塊椎骨組成（成人部分融合）。", "fact": "脊椎有自然的 S 形曲線，能吸收走路跑跳的衝擊。", "diseases": "椎間盤突出、脊柱側彎、骨質疏鬆（一般資訊）"}, {"id": "ribs", "name": "肋骨", "en": "Ribs", "system": "skeletal", "svg": "<path d=\"M196 132 Q140 140 138 175 M196 158 Q136 166 140 200 M196 184 Q140 192 148 222 M204 132 Q260 140 262 175 M204 158 Q264 166 260 200 M204 184 Q260 192 252 222\" stroke=\"#f5f0dc\" stroke-width=\"7\" fill=\"none\" stroke-linecap=\"round\"/>", "func": "圍成胸廓，保護心肺，並協助呼吸時胸腔擴張。", "size": "通常 12 對，共 24 根。", "fact": "最下面兩對肋骨前端不連到胸骨，稱為浮肋。", "diseases": "肋骨骨折、肋軟骨炎（一般資訊）"}, {"id": "deltoid", "name": "三角肌", "en": "Deltoid", "system": "muscular", "svg": "<ellipse cx=\"126\" cy=\"126\" rx=\"24\" ry=\"20\" fill=\"#d64550\"/><ellipse cx=\"274\" cy=\"126\" rx=\"24\" ry=\"20\" fill=\"#d64550\"/>", "func": "肩部主要肌肉，負責把手臂抬起與向外展開。", "size": "覆蓋肩關節外側。", "fact": "打疫苗常注射在三角肌，因為血流豐富、吸收快。", "diseases": "肩袖損傷、五十肩（一般資訊）"}, {"id": "pectoral", "name": "胸大肌", "en": "Pectoralis major", "system": "muscular", "svg": "<ellipse cx=\"166\" cy=\"150\" rx=\"36\" ry=\"21\" fill=\"#e05260\"/><ellipse cx=\"234\" cy=\"150\" rx=\"36\" ry=\"21\" fill=\"#e05260\"/>", "func": "把手臂往身體前方與內側拉，推、抱、伏地挺身都用到它。", "size": "位於胸前，呈扇形。", "fact": "伏地挺身同時訓練胸大肌、三角肌與肱三頭肌。", "diseases": "肌肉拉傷（一般資訊）"}, {"id": "lungs", "name": "肺臟", "en": "Lungs", "system": "respiratory", "svg": "<ellipse cx=\"160\" cy=\"192\" rx=\"35\" ry=\"54\" fill=\"#f6b8c9\" opacity=\".92\"/><ellipse cx=\"240\" cy=\"192\" rx=\"35\" ry=\"54\" fill=\"#f6b8c9\" opacity=\".92\"/><path d=\"M200 162 L172 182 M200 162 L228 182\" stroke=\"#5aa7c7\" stroke-width=\"7\" stroke-linecap=\"round\"/>", "func": "氣體交換站：吸入氧氣、排出二氧化碳，經肺泡與微血管完成。", "size": "左右各一，右肺三葉、左肺兩葉（給心臟留位置）。", "fact": "肺泡總表面積攤開約有半個網球場大小。", "diseases": "肺炎、氣喘、慢性阻塞性肺病、肺癌（一般資訊）"}, {"id": "heart", "name": "心臟", "en": "Heart", "system": "circulatory", "svg": "<path d=\"M212 232 C188 208 186 184 202 176 C210 172 216 178 218 184 C222 176 234 174 240 184 C248 198 236 218 212 232Z\" fill=\"#d90429\"/>", "func": "全身幫浦：右心把缺氧血送往肺，左心把含氧血送往全身。", "size": "約拳頭大小，成人約 250–350 克。", "fact": "一生約跳動 30 億次，每天泵送約 7,500 公升血液。", "diseases": "冠心病、心律不整、心臟衰竭（一般資訊）"}, {"id": "aorta", "name": "主動脈", "en": "Aorta", "system": "circulatory", "svg": "<path d=\"M214 178 Q214 152 196 152 Q182 152 184 170 L188 300\" stroke=\"#e63946\" stroke-width=\"10\" fill=\"none\" stroke-linecap=\"round\"/>", "func": "人體最大的動脈，把左心室的含氧血分送全身。", "size": "直徑約 2.5 公分。", "fact": "主動脈壁很有彈性，能緩衝每次心跳的壓力波。", "diseases": "主動脈瘤、主動脈剝離（一般資訊，屬急症）"}, {"id": "vena-cava", "name": "腔靜脈", "en": "Vena cava", "system": "circulatory", "svg": "<path d=\"M228 150 L226 300\" stroke=\"#4361ee\" stroke-width=\"9\" stroke-linecap=\"round\"/>", "func": "把全身用過的缺氧血液收集回右心房。", "size": "上、下腔靜脈兩條。", "fact": "下腔靜脈是人體直徑最大的靜脈。", "diseases": "靜脈栓塞（一般資訊）"}, {"id": "spleen", "name": "脾臟", "en": "Spleen", "system": "circulatory", "svg": "<ellipse cx=\"259\" cy=\"266\" rx=\"13\" ry=\"22\" fill=\"#7b5ea7\" transform=\"rotate(18 259 266)\"/>", "func": "過濾血液、回收老舊紅血球，也是免疫器官。", "size": "約拳頭大小，位於左上腹（圖中右側）。", "fact": "脾臟切除後仍可生活，但感染風險會提高。", "diseases": "脾腫大、脾破裂（一般資訊）"}, {"id": "diaphragm", "name": "橫膈膜", "en": "Diaphragm", "system": "respiratory", "svg": "<path d=\"M138 250 Q200 224 262 250\" stroke=\"#f4a261\" stroke-width=\"10\" fill=\"none\" stroke-linecap=\"round\"/>", "func": "主要呼吸肌：收縮下降時吸氣，放鬆上升時吐氣。", "size": "分隔胸腔與腹腔的圓頂狀肌肉。", "fact": "打嗝就是橫膈膜不自主痙攣。", "diseases": "橫膈疝氣（一般資訊）"}, {"id": "liver", "name": "肝臟", "en": "Liver", "system": "digestive", "svg": "<path d=\"M146 252 Q214 236 254 254 Q252 284 196 288 Q148 286 146 252Z\" fill=\"#9d4e3f\"/>", "func": "代謝工廠：解毒、製造膽汁、儲存肝醣與維生素、合成蛋白質。", "size": "人體最大的內臟器官，約 1.4–1.6 公斤。", "fact": "肝臟再生能力很強，切除一部分後可逐漸長回。", "diseases": "肝炎、脂肪肝、肝硬化、肝癌（一般資訊）"}, {"id": "gallbladder", "name": "膽囊", "en": "Gallbladder", "system": "digestive", "svg": "<ellipse cx=\"176\" cy=\"292\" rx=\"11\" ry=\"16\" fill=\"#5a9367\" transform=\"rotate(-14 176 292)\"/>", "func": "儲存並濃縮肝臟製造的膽汁，進食油脂時釋放到小腸。", "size": "梨形小囊，約 7–10 公分。", "fact": "沒有膽囊也能生活，膽汁會直接滴入腸道。", "diseases": "膽結石、膽囊炎（一般資訊）"}, {"id": "stomach", "name": "胃", "en": "Stomach", "system": "digestive", "svg": "<path d=\"M226 256 Q262 262 256 292 Q250 318 220 314 Q204 310 208 288 Q212 264 226 256Z\" fill=\"#f2a65a\"/>", "func": "攪拌食物並以胃酸與酵素初步分解蛋白質，形成食糜。", "size": "空腹約 50 毫升，進食後可擴張到約 1 公升。", "fact": "胃酸酸度接近檸檬汁的數十倍，胃壁靠黏液保護自己。", "diseases": "胃潰瘍、胃炎、胃食道逆流（一般資訊）"}, {"id": "pancreas", "name": "胰臟", "en": "Pancreas", "system": "digestive", "svg": "<ellipse cx=\"202\" cy=\"306\" rx=\"38\" ry=\"11\" fill=\"#e9c46a\" transform=\"rotate(-6 202 306)\"/>", "func": "分泌消化酵素到小腸，並分泌胰島素等荷爾蒙調節血糖。", "size": "長約 15 公分，位於胃後方。", "fact": "胰島素由胰臟的「蘭氏小島」細胞製造。", "diseases": "糖尿病（與胰島素有關）、胰臟炎（一般資訊）"}, {"id": "kidneys", "name": "腎臟", "en": "Kidneys", "system": "urinary", "svg": "<ellipse cx=\"154\" cy=\"306\" rx=\"15\" ry=\"26\" fill=\"#8d2f45\"/><ellipse cx=\"246\" cy=\"306\" rx=\"15\" ry=\"26\" fill=\"#8d2f45\"/>", "func": "過濾血液、製造尿液，調節水分、鹽分、血壓與酸鹼平衡。", "size": "左右各一，約拳頭大小，各約 150 克。", "fact": "兩顆腎每天過濾約 180 公升原尿，最後只排出約 1–2 公升尿。", "diseases": "腎結石、腎炎、慢性腎臟病（一般資訊）"}, {"id": "abs", "name": "腹直肌", "en": "Rectus abdominis", "system": "muscular", "svg": "<rect x=\"176\" y=\"252\" width=\"48\" height=\"82\" rx=\"12\" fill=\"#e05260\" opacity=\".9\"/><path d=\"M200 252v82M176 279h48M176 306h48\" stroke=\"#b23a48\" stroke-width=\"4\"/>", "func": "彎曲軀幹、穩定核心，咳嗽與用力時也參與。", "size": "位於腹部正前方，左右成對。", "fact": "所謂「六塊肌」就是腹直肌被腱劃分段的樣子。", "diseases": "肌肉拉傷、疝氣（一般資訊）"}, {"id": "biceps", "name": "肱二頭肌", "en": "Biceps brachii", "system": "muscular", "svg": "<ellipse cx=\"110\" cy=\"186\" rx=\"17\" ry=\"42\" fill=\"#e05260\" transform=\"rotate(7 110 186)\"/><ellipse cx=\"290\" cy=\"186\" rx=\"17\" ry=\"42\" fill=\"#e05260\" transform=\"rotate(-7 290 186)\"/>", "func": "彎曲手肘與旋轉前臂，提重物時最有感。", "size": "上臂前側，有兩個肌頭。", "fact": "秀肌肉時隆起的就是肱二頭肌。", "diseases": "肌腱炎、拉傷（一般資訊）"}, {"id": "humerus", "name": "肱骨", "en": "Humerus", "system": "skeletal", "svg": "<path d=\"M112 142 L104 246 M288 142 L296 246\" stroke=\"#f5f0dc\" stroke-width=\"9\" stroke-linecap=\"round\"/>", "func": "上臂的長骨，連接肩關節與肘關節。", "size": "上肢最長的骨頭。", "fact": "肱骨下端靠近尺神經，撞到時手肘會又麻又痛（麻筋）。", "diseases": "骨折、脫臼（一般資訊）"}, {"id": "small-intestine", "name": "小腸", "en": "Small intestine", "system": "digestive", "svg": "<ellipse cx=\"200\" cy=\"362\" rx=\"46\" ry=\"40\" fill=\"#f4a7c3\"/><path d=\"M168 346q16-12 32 0t32 0M166 366q17-12 34 0t34 0M172 386q14-10 28 0t28 0\" stroke=\"#c96b92\" fill=\"none\" stroke-width=\"5\"/>", "func": "消化與吸收的主戰場，養分經絨毛進入血液。", "size": "長約 6 公尺，分十二指腸、空腸、迴腸。", "fact": "小腸絨毛讓吸收表面積擴大到約一個網球場。", "diseases": "腸炎、乳糜瀉、腸阻塞（一般資訊）"}, {"id": "large-intestine", "name": "大腸", "en": "Large intestine", "system": "digestive", "svg": "<path d=\"M148 330 V404 Q148 416 162 416 H238 Q252 416 252 404 V330\" stroke=\"#d98cb3\" stroke-width=\"17\" fill=\"none\" stroke-linecap=\"round\"/>", "func": "吸收水分與鹽分，形成並儲存糞便；腸道菌在此發酵纖維。", "size": "長約 1.5 公尺，圍繞小腸成ㄇ字形。", "fact": "腸道菌數量與人體細胞數同數量級，影響免疫與代謝。", "diseases": "大腸癌、便祕、發炎性腸道疾病（一般資訊）"}, {"id": "appendix", "name": "闌尾", "en": "Appendix", "system": "digestive", "svg": "<path d=\"M150 412 q-8 18 4 26\" stroke=\"#e8a2b8\" stroke-width=\"9\" fill=\"none\" stroke-linecap=\"round\"/>", "func": "大腸起始端的小囊，含淋巴組織，可能與腸道菌保存有關。", "size": "長約 5–10 公分，位於右下腹（圖中左側）。", "fact": "闌尾不是完全無用，可能幫助好菌在腹瀉後重新定殖。", "diseases": "闌尾炎（一般資訊，腹痛應就醫評估）"}, {"id": "bladder", "name": "膀胱", "en": "Urinary bladder", "system": "urinary", "svg": "<ellipse cx=\"200\" cy=\"436\" rx=\"30\" ry=\"24\" fill=\"#f9d976\"/>", "func": "儲存尿液，漲滿時發出尿意訊號。", "size": "可儲存約 400–600 毫升尿液。", "fact": "膀胱壁肌肉收縮、括約肌放鬆，排尿才會發生。", "diseases": "膀胱炎、尿失禁（一般資訊）"}, {"id": "pelvis", "name": "骨盆", "en": "Pelvis", "system": "skeletal", "svg": "<path d=\"M146 408 Q200 438 254 408 L246 456 Q200 476 154 456 Z\" fill=\"rgba(245,240,220,.75)\" stroke=\"#f5f0dc\" stroke-width=\"4\"/>", "func": "連接脊椎與下肢，保護膀胱等骨盆腔器官，女性骨盆也與生產有關。", "size": "由髖骨、薦骨與尾骨組成。", "fact": "走路時骨盆的穩定靠臀部肌群與核心共同維持。", "diseases": "骨盆骨折、髖關節退化（一般資訊）"}, {"id": "peripheral-nerves", "name": "周邊神經", "en": "Peripheral nerves", "system": "nervous", "svg": "<path d=\"M126 140 L104 300 M274 140 L296 300 M176 440 L166 606 M224 440 L234 606\" stroke=\"#ffe066\" stroke-width=\"4\" stroke-dasharray=\"7 6\" fill=\"none\"/>", "func": "把腦與脊髓的訊號送到四肢與器官，並把感覺傳回中樞。", "size": "遍布全身，含腦神經 12 對與脊神經 31 對。", "fact": "神經訊號最快可達每小時約 400 公里。", "diseases": "周邊神經病變、腕隧道症候群（一般資訊）"}, {"id": "quadriceps", "name": "股四頭肌", "en": "Quadriceps", "system": "muscular", "svg": "<ellipse cx=\"168\" cy=\"500\" rx=\"27\" ry=\"72\" fill=\"#e05260\"/><ellipse cx=\"232\" cy=\"500\" rx=\"27\" ry=\"72\" fill=\"#e05260\"/>", "func": "大腿前側肌群，伸直膝蓋，走路、跑步、站起都靠它。", "size": "由四塊肌肉組成，是人體最有力的肌群之一。", "fact": "上下樓梯時股四頭肌承受的負荷遠大於平地走路。", "diseases": "拉傷、髕骨肌腱炎（一般資訊）"}, {"id": "femur", "name": "股骨", "en": "Femur", "system": "skeletal", "svg": "<path d=\"M168 452 L168 566 M232 452 L232 566\" stroke=\"#f5f0dc\" stroke-width=\"11\" stroke-linecap=\"round\"/>", "func": "大腿骨，支撐體重並連接髖與膝關節。", "size": "人體最長、最強壯的骨頭。", "fact": "股骨長度約佔身高四分之一，可用來估計身高。", "diseases": "骨折、骨質疏鬆（一般資訊）"}, {"id": "femoral-artery", "name": "股動脈", "en": "Femoral artery", "system": "circulatory", "svg": "<path d=\"M186 448 L182 580 M214 448 L218 580\" stroke=\"#e63946\" stroke-width=\"6\" stroke-linecap=\"round\"/>", "func": "把含氧血送往大腿與下肢，腹股溝處可摸到脈搏。", "size": "主動脈分支往下延續。", "fact": "急救止血與心導管檢查都與股動脈位置有關。", "diseases": "周邊動脈疾病（一般資訊）"}, {"id": "calf", "name": "腓腸肌", "en": "Calf muscle", "system": "muscular", "svg": "<ellipse cx=\"168\" cy=\"588\" rx=\"22\" ry=\"38\" fill=\"#d64550\"/><ellipse cx=\"232\" cy=\"588\" rx=\"22\" ry=\"38\" fill=\"#d64550\"/>", "func": "小腿後側肌肉，踮腳、走路推進與跳躍時出力。", "size": "與比目魚肌合稱小腿三頭肌。", "fact": "小腿肌收縮能幫助靜脈血液回流，被稱為「第二心臟」。", "diseases": "拉傷、抽筋、阿基里斯腱炎（一般資訊）"}], SYSTEMS=[{"id": "skeletal", "name": "🦴 骨骼系統", "desc": "206 塊骨頭支撐身體、保護內臟、製造血球（骨髓）並儲存鈣。", "color": "#f5f0dc"}, {"id": "muscular", "name": "💪 肌肉系統", "desc": "600 多塊骨骼肌負責動作、姿勢與產熱；心肌與平滑肌則不隨意收縮。", "color": "#e05260"}, {"id": "circulatory", "name": "❤️ 循環系統", "desc": "心臟與血管運送氧氣、養分、荷爾蒙，並帶走廢物。", "color": "#e63946"}, {"id": "nervous", "name": "🧠 神經系統", "desc": "腦、脊髓與周邊神經負責感覺、思考與控制，訊號以電化學方式傳遞。", "color": "#ffe066"}, {"id": "digestive", "name": "🍚 消化系統", "desc": "從口腔到大腸，把食物分解成可吸收的養分並排出殘渣。", "color": "#f2a65a"}, {"id": "respiratory", "name": "🫁 呼吸系統", "desc": "鼻、氣管與肺負責換氣：吸入氧氣、呼出二氧化碳。", "color": "#9fd8ef"}, {"id": "urinary", "name": "💧 泌尿系統", "desc": "腎臟過濾血液製造尿液，膀胱儲存並排出，維持體液平衡。", "color": "#f9d976"}];
+const sysById={};SYSTEMS.forEach(s=>sysById[s.id]=s);
+const organById={};ORGANS.forEach(o=>organById[o.id]=o);
+const STATS=[["206","成人骨頭（塊）"],["600+","骨骼肌（塊）"],["37 兆","人體細胞（約）"],["860 億","腦神經元（約）"],["10 萬","心跳／天（約次）"],["2 萬","呼吸／天（約次）"],["60%","成人體重含水（約）"],["180 公升","腎臟每日過濾原尿（約）"]];
+const $=id=>document.getElementById(id);
+let visible={};SYSTEMS.forEach(s=>visible[s.id]=true);
+let selected="heart",query="";
+$("stats").innerHTML=STATS.map(s=>'<div class="stat"><b>'+s[0]+"</b>"+s[1]+"</div>").join("");
+function bodySVG(){
+  let s='<svg viewBox="0 0 400 640" role="img" aria-label="人體正面示意圖">';
+  // silhouette (tasteful schematic)
+  s+='<g fill="#f2c9a4" fill-opacity=".5" stroke="#c98d5f" stroke-width="2">'
+    +'<ellipse cx="200" cy="60" rx="42" ry="48"/>'
+    +'<path d="M182 100 h36 l6 22 h-48 Z"/>'
+    +'<path d="M138 116 Q200 98 262 116 L270 318 Q200 344 130 318 Z"/>'
+    +'<rect x="88" y="120" width="38" height="218" rx="19" transform="rotate(7 107 229)"/>'
+    +'<rect x="274" y="120" width="38" height="218" rx="19" transform="rotate(-7 293 229)"/>'
+    +'<rect x="142" y="322" width="50" height="292" rx="24"/><rect x="208" y="322" width="50" height="292" rx="24"/>'
+    +'<ellipse cx="164" cy="622" rx="30" ry="12"/><ellipse cx="236" cy="622" rx="30" ry="12"/></g>';
+  // draw order: skeletal/nervous behind, then others; keep dataset order groups by system order
+  const order=["skeletal","nervous","muscular","respiratory","digestive","urinary","circulatory"];
+  order.forEach(sys=>{
+    s+='<g data-system-group="'+sys+'">';
+    ORGANS.filter(o=>o.system===sys).forEach(o=>{
+      s+='<g class="organ" data-organ="'+o.id+'" tabindex="0" role="button" aria-label="'+o.name+'"><title>'+o.name+"（"+o.en+"）</title>"+o.svg+"</g>";
+    });
+    s+="</g>";
+  });
+  return s+"</svg>";
+}
+$("bodySvg").innerHTML=bodySVG();
+document.querySelectorAll("[data-organ]").forEach(g=>{
+  g.addEventListener("click",()=>onOrganClick(g.dataset.organ));
+  g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();onOrganClick(g.dataset.organ);}});
+});
+const layers=$("layers");
+SYSTEMS.forEach(s=>{
+  const b=document.createElement("button");b.type="button";b.className="layer";b.dataset.layer=s.id;
+  b.textContent=s.name;b.style.borderColor=s.color;b.setAttribute("aria-pressed","true");
+  b.onclick=()=>toggleSystem(s.id);
+  layers.appendChild(b);
+});
+function renderLayers(){
+  document.querySelectorAll("[data-layer]").forEach(b=>b.setAttribute("aria-pressed",String(!!visible[b.dataset.layer])));
+  let n=0;
+  document.querySelectorAll("[data-organ]").forEach(g=>{
+    const o=organById[g.dataset.organ],show=!!visible[o.system];
+    g.classList.toggle("hidden",!show);g.classList.toggle("selected",o.id===selected);
+    if(show)n++;
+  });
+  $("visibleCount").textContent="顯示 "+n+" / "+ORGANS.length+" 個器官";
+}
+function toggleSystem(id,force){
+  if(!sysById[id])return null;
+  visible[id]=(force===undefined?!visible[id]:!!force);renderLayers();return visible[id];
+}
+function setAllVisible(v){SYSTEMS.forEach(s=>visible[s.id]=!!v);renderLayers();}
+$("showAll").onclick=()=>setAllVisible(true);
+$("hideAll").onclick=()=>setAllVisible(false);
+function selectOrgan(id){
+  const o=organById[id];if(!o)return null;selected=id;
+  if(!visible[o.system])visible[o.system]=true;
+  renderLayers();
+  $("detail").innerHTML="<h3 style='margin:0 0 8px;font-size:26px'>"+o.name+" <span class='muted' style='font-size:16px'>"+o.en+"</span> "
+    +"<span class='badge'>"+sysById[o.system].name+"</span></h3><table>"
+    +"<tr><th>主要功能</th><td>"+o.func+"</td></tr>"
+    +"<tr><th>大小／重量</th><td>"+o.size+"</td></tr>"
+    +"<tr><th>小知識</th><td>"+o.fact+"</td></tr>"
+    +"<tr><th>常見相關疾病</th><td>"+o.diseases+"<br><span class='muted'>僅一般資訊，非診斷依據；不適請就醫。</span></td></tr></table>";
+  return o;
+}
+function searchOrgans(q){
+  query=(q||"").trim().toLowerCase();
+  const list=ORGANS.filter(o=>!query||o.name.includes(query)||o.en.toLowerCase().includes(query)||sysById[o.system].name.includes(query));
+  $("organList").innerHTML=list.length?list.map(o=>'<button type="button" data-organ-btn="'+o.id+'">'+o.name+"</button>").join("")
+    :'<span class="muted">找不到符合的器官，請換個關鍵字。</span>';
+  $("searchCount").textContent=list.length+" 個器官";
+  document.querySelectorAll("[data-organ-btn]").forEach(b=>b.onclick=()=>onOrganClick(b.dataset.organBtn));
+  return list;
+}
+$("search").addEventListener("input",e=>searchOrgans(e.target.value));
+$("sysGrid").innerHTML=SYSTEMS.map(s=>{
+  const list=ORGANS.filter(o=>o.system===s.id);
+  return '<div class="card syscard" style="border-top-color:'+s.color+';margin:0"><h3>'+s.name+'</h3><p class="muted">'+s.desc+"</p>"
+   +'<p><span class="badge">'+list.length+' 個圖鑑器官</span></p><div class="organlist">'
+   +list.map(o=>'<button type="button" data-sys-organ="'+o.id+'">'+o.name+"</button>").join("")+"</div></div>";
+}).join("");
+document.querySelectorAll("[data-sys-organ]").forEach(b=>b.onclick=()=>selectOrgan(b.dataset.sysOrgan));
+// quiz
+let quiz={score:0,total:0,current:null,answered:false};
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function newQuiz(mode){
+  mode=mode||$("quizMode").value;
+  const answer=ORGANS[Math.floor(Math.random()*ORGANS.length)];
+  const options=shuffle([answer].concat(shuffle(ORGANS.filter(o=>o.id!==answer.id)).slice(0,3)));
+  quiz.current={mode:mode,answer:answer,options:options};quiz.answered=false;
+  if(mode==="locate"){
+    setAllVisible(true);
+    $("quizBox").innerHTML="<p><strong>請在人體圖上點出：「"+answer.name+"」</strong></p><p class='muted' id='quizMsg'>提示：它屬於"+sysById[answer.system].name+"。</p>";
+    $("quizHint").textContent="🎯 測驗中：請點出「"+answer.name+"」";
+  }else{
+    $("quizBox").innerHTML="<p><strong>哪個器官的功能是：</strong>"+answer.func+"</p><div class='opts'>"
+      +options.map(o=>'<button type="button" data-quiz-id="'+o.id+'">'+o.name+"（"+o.en+"）</button>").join("")
+      +"</div><p class='muted' id='quizMsg'></p>";
+    document.querySelectorAll("[data-quiz-id]").forEach(b=>b.onclick=()=>answerQuiz(b.dataset.quizId));
+  }
+  return quiz.current;
+}
+function answerQuiz(id){
+  if(!quiz.current||quiz.answered)return null;
+  quiz.answered=true;quiz.total++;
+  const correct=id===quiz.current.answer.id;if(correct)quiz.score++;
+  $("quizScore").textContent="得分 "+quiz.score+" / "+quiz.total;
+  const a=quiz.current.answer;
+  document.querySelectorAll("[data-quiz-id]").forEach(b=>{
+    if(b.dataset.quizId===a.id)b.classList.add("correct");
+    else if(b.dataset.quizId===id)b.classList.add("wrong");
+    b.disabled=true;
+  });
+  const msg=$("quizMsg");
+  if(msg)msg.textContent=(correct?"✅ 答對了！":"❌ 答錯了。")+"正確答案是「"+a.name+"」："+a.fact;
+  $("quizHint").textContent="點圖上的器官（或下方清單）查看詳情。";
+  selectOrgan(a.id);
+  return correct;
+}
+function onOrganClick(id){
+  if(quiz.current&&quiz.current.mode==="locate"&&!quiz.answered){answerQuiz(id);return;}
+  selectOrgan(id);
+}
+$("quizStart").onclick=()=>newQuiz();
+renderLayers();selectOrgan("heart");searchOrgans("");
+window.__app={organs:ORGANS,systems:SYSTEMS,stats:STATS,organById:organById,
+ toggleSystem:toggleSystem,setAllVisible:setAllVisible,selectOrgan:selectOrgan,searchOrgans:searchOrgans,
+ newQuiz:newQuiz,answerQuiz:answerQuiz,quiz:quiz,
+ getState:()=>({visible:Object.assign({},visible),selected:selected,query:query})};
+</script></body></html>
